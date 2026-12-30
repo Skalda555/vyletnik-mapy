@@ -1,0 +1,22 @@
+# Denní souhrn počasí z otevřených dat ČHMÚ pro houbařskou mapu v aplikaci Výletník.
+name: Počasí pro houbařskou mapu
+on:
+  schedule:
+    - cron: '17 4 * * *'
+    - cron: '17 11 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: houby
+jobs:
+  pocasi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 houby/denne.py houby/stanice.json houby/pocasi.json
+      - run: |
+          git add houby/pocasi.json
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q -m "Počasí pro houbařskou mapu $(date -u +%F)"
+          git push
