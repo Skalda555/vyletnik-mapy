@@ -1,0 +1,24 @@
+# Hodinové srážky z modelu ALADIN (otevřená data ČHMÚ) pro vrstvu Srážky v aplikaci Výletník.
+# Výstup je soubor ve stálém vydání "srazky", aby repozitář nerostl; vydání se nesmí stát posledním.
+name: Předpověď srážek
+on:
+  schedule:
+    - cron: '7 4,11,17,23 * * *'
+    - cron: '7 5,12,18,0 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: srazky
+jobs:
+  srazky:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 srazky/predpoved.py srazky.bin.gz
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view srazky >/dev/null 2>&1 || gh release create srazky --latest=false --title "Předpověď srážek" \
+            --notes "Hodinové úhrny modelu ALADIN, ČHMÚ (opendata.chmi.cz), CC BY 4.0, zmenšené na mřížku asi 2 km."
+          gh release upload srazky srazky.bin.gz --clobber
